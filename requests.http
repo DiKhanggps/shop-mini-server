@@ -1,76 +1,100 @@
-### 1. Kiểm tra trạng thái server (Mong đợi: 200 OK)
-GET http://localhost:4000/api/health
+@api = http://localhost:4000/api
 
-### 2. Lấy tất cả sản phẩm (Mong đợi: 200 OK - 6 sản phẩm)
-GET http://localhost:4000/api/products
+### 1. Lấy danh sách danh mục (Mong đợi: 200 OK - 4 danh mục)
+GET {{api}}/categories
 
-### 3. Tìm kiếm theo tên và danh mục (Mong đợi: 200 OK - Áo thun basic)
-GET http://localhost:4000/api/products?keyword=thun&category=Thời trang
+### 2. Phân trang & sắp xếp sản phẩm (Ảnh 1 - Mong đợi: 200 OK, total: 12, totalPages: 3)
+GET {{api}}/products?page=1&limit=4&sort=price_asc
 
-### 4. Lấy chi tiết 1 sản phẩm (Mong đợi: 200 OK - Quần jean slim)
-GET http://localhost:4000/api/products/2
+### 3. Tìm kiếm sản phẩm theo từ khóa (Mong đợi: 200 OK)
+GET {{api}}/products?keyword=ao
 
-### 5. Thêm sản phẩm mới (Mong đợi: 201 Created - id: 7)
-POST http://localhost:4000/api/products
+### 4. Lọc/sắp xếp sai tham số query (Mong đợi: 400 Bad Request)
+GET {{api}}/products?sort=abc&page=0
+
+### 5. Thêm sản phẩm mới hợp lệ (Mong đợi: 201 Created)
+POST {{api}}/products
 Content-Type: application/json
 
 {
-  "name": "Mũ lưỡi trai",
-  "price": 99000,
-  "category": "Phụ kiện",
-  "stock": 30
+  "name": "Mũ lưỡi trai kaki",
+  "price": 120000,
+  "stock": 25,
+  "categoryId": 1,
+  "image": "https://example.com/mu-luoi-trai.jpg",
+  "description": "Mũ lưỡi trai chất liệu kaki thoáng mát"
 }
 
-### 6. Thêm sản phẩm sai dữ liệu (Mong đợi: 400 Bad Request)
-POST http://localhost:4000/api/products
+### 6. Thêm sản phẩm sai dữ liệu (Ảnh 2 - Mong đợi: 400 Bad Request kèm danh sách errors)
+POST {{api}}/products
 Content-Type: application/json
 
 {
-  "name": "",
-  "price": -5
-}
-
-### 7. Sửa thông tin sản phẩm số 1 (Mong đợi: 200 OK)
-PUT http://localhost:4000/api/products/1
-Content-Type: application/json
-
-{
-  "price": 135000,
-  "stock": 10
-}
-
-### 8. Xóa sản phẩm số 6 (Mong đợi: 204 No Content)
-DELETE http://localhost:4000/api/products/6
-
-### 9. Lấy lại sản phẩm số 6 sau khi đã xóa (Mong đợi: 404 Not Found)
-GET http://localhost:4000/api/products/6
-
-### 10. Gọi đường dẫn không tồn tại (Mong đợi: 404 Not Found)
-GET http://localhost:4000/api/xyz
-
-### 11. [] Cập nhật stock hợp lệ (Mong đợi: 200 OK)
-PATCH http://localhost:4000/api/products/1/stock
-Content-Type: application/json
-
-{
-  "stock": 50
-}
-
-### 12. [] Cập nhật stock âm (Mong đợi: 400 Bad Request)
-PATCH http://localhost:4000/api/products/1/stock
-Content-Type: application/json
-
-{
-  "stock": -3
-}
-
-### 13. [] Lấy danh sách danh mục không trùng (Mong đợi: 200 OK)
-GET http://localhost:4000/api/categories
-
-### 14. [] Sửa sản phẩm với price âm (Mong đợi: 400 Bad Request)
-PUT http://localhost:4000/api/products/1
-Content-Type: application/json
-
-{
+  "name": "A",
   "price": -1
+}
+
+### 7. Thêm sản phẩm sai khóa ngoại categoryId (Mong đợi: 400 Bad Request)
+POST {{api}}/products
+Content-Type: application/json
+
+{
+  "name": "Balo laptop",
+  "price": 350000,
+  "categoryId": 99
+}
+
+### 8. Cập nhật thông tin sản phẩm (Mong đợi: 200 OK)
+PUT {{api}}/products/13
+Content-Type: application/json
+
+{
+  "name": "Mũ lưỡi trai kaki cao cấp",
+  "price": 150000,
+  "stock": 30,
+  "categoryId": 1,
+  "description": "Đã cập nhật giá và tồn kho"
+}
+
+### 9. Xóa sản phẩm vừa thêm (Mong đợi: 204 No Content)
+DELETE {{api}}/products/13
+
+### 10. Đặt hàng thành công (Ảnh 3 - Mong đợi: 201 Created, trừ tồn kho)
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerName": "Nguyễn Văn An",
+  "phone": "0901234567",
+  "address": "123 Đường Thuận Giao 16, Bình Dương",
+  "items": [
+    { "productId": 1, "quantity": 2 },
+    { "productId": 5, "quantity": 1 }
+  ]
+}
+
+### 11. Đặt hàng vượt quá tồn kho (Ảnh 4 - Mong đợi: 409 Conflict, rollback tồn kho)
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerName": "Nguyễn Văn An",
+  "phone": "0901234567",
+  "address": "123 Đường Thuận Giao 16, Bình Dương",
+  "items": [
+    { "productId": 2, "quantity": 50 }
+  ]
+}
+
+### 12. Lấy danh sách đơn hàng theo trạng thái (Bài tập về nhà 1 - Mong đợi: 200 OK)
+GET {{api}}/orders?status=pending
+
+### 13. Lọc đơn hàng với trạng thái sai enum (Bài tập về nhà 1 - Mong đợi: 400 Bad Request)
+GET {{api}}/orders?status=invalid_status
+
+### 14. Đổi trạng thái đơn hàng sang cancelled & hoàn lại tồn kho (PATCH {{api}}/orders/1/status
+Content-Type: application/json
+
+{
+  "status": "cancelled"
 }

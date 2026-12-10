@@ -1,26 +1,30 @@
 import express from "express";
 import cors from "cors";
+import { z } from "zod";
 import productRoutes from "./routes/product.routes.js";
-import { getCategories } from "./controllers/product.controller.js";
+import categoryRoutes from "./routes/category.routes.js";
+import orderRoutes from "./routes/order.routes.js";
+import { errorHandler, notFound } from "./middlewares/errorHandler.js";
+
+// Cấu hình toàn bộ thông báo lỗi mặc định của Zod sang tiếng Việt
+z.config(z.locales.vi());
 
 const app = express();
 
-// Middleware dùng chung
 app.use(cors());
 app.use(express.json());
 
-// Kiểm tra server còn sống
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", time: new Date().toISOString() });
 });
 
-// Nhóm route sản phẩm & danh mục
+// Gắn các nhóm route API
 app.use("/api/products", productRoutes);
-app.get("/api/categories", getCategories);
+app.use("/api/categories", categoryRoutes);
+app.use("/api/orders", orderRoutes);
 
-// Không khớp route nào: 404
-app.use((req, res) => {
-  res.status(404).json({ message: `Không tìm thấy ${req.method} ${req.originalUrl}` });
-});
+// Bắt lỗi 404 (đặt sau tất cả route) và xử lý lỗi tập trung (luôn đặt cuối cùng)
+app.use(notFound);
+app.use(errorHandler);
 
 export default app;
